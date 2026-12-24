@@ -1,0 +1,79 @@
+# Apache2 veebiserveri paigaldamine ja seadistamine Debian 13 kliendis
+
+- name: Apache2 veebiserveri seadistamine
+  hosts: klient2
+  become: true
+  gather_facts: true
+
+  tasks:
+
+    # 1. Paigaldame Apache2 veebiserveri
+    - name: Install apache2
+      ansible.builtin.apt:
+        name: apache2
+        state: present
+        update_cache: true
+
+    # 2. Veendume, et kasutaja user on olemas
+    - name: Loome kasutaja user
+      ansible.builtin.user:
+        name: user
+        state: present
+        create_home: true
+
+    # 3. Anname Apachele õiguse kasutaja kodukataloogi läbida
+    - name: Seadistame kasutaja kodukataloogi õigused
+      ansible.builtin.file:
+        path: /home/user
+        state: directory
+        owner: user
+        group: user
+        mode: '0755'
+
+    # 4. Loome kasutaja public_html kataloogi
+    - name: Loome public_html kataloogi user-ile
+      ansible.builtin.file:
+        path: /home/user/public_html
+        state: directory
+        owner: user
+        group: user
+        mode: '0755'
+
+    # 5. Aktiveerime Apache userdir mooduli
+    - name: Lubame userdir mooduli
+      community.general.apache2_module:
+        name: userdir
+        state: present
+
+    # 6. Loome kasutaja veebilehe esialgse HTML-faili
+    - name: Kopeerime index.html faili public_html kataloogi
+      ansible.builtin.copy:
+        dest: /home/user/public_html/index.html
+        owner: user
+        group: user
+        mode: '0644'
+        content: |
+          <!DOCTYPE html>
+          <html>
+          <head>
+            <title>Kasutaja veebileht</title>
+          </head>
+          <body>
+            <h1>Apache2 Default Page</h1>
+            <p>See on kasutaja isiklik veebileht.</p>
+          </body>
+          </html>
+
+    # 7. Muudame veebilehe teksti
+    - name: Muudame kasutaja index.html sisu
+      ansible.builtin.lineinfile:
+        path: /home/user/public_html/index.html
+        regexp: 'Apache2 Default Page'
+        line: '    <h1>USERi lehekylg</h1>'
+
+    # 8. Taaskäivitame Apache2 teenuse
+    - name: Taaskäivitame Apache2 serveri
+      ansible.builtin.service:
+        name: apache2
+        state: restarted
+        enabled: true

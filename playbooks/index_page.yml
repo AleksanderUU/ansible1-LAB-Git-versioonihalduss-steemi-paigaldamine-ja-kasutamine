@@ -1,0 +1,81 @@
+# Unikaalse Apache vaikelehe loomine mõlemas klientserveris
+
+- name: Apache veebilehtede automatiseerimine
+  hosts: all
+  become: true
+  gather_facts: true
+
+  tasks:
+
+    # 1. Paigaldame Apache Debiani klienti
+    - name: Paigaldame Apache Debianis
+      ansible.builtin.apt:
+        name: apache2
+        state: present
+        update_cache: true
+      when: ansible_os_family == "Debian"
+
+    # 2. Paigaldame Apache CentOS-i klienti
+    - name: Paigaldame Apache CentOS-is
+      ansible.builtin.dnf:
+        name: httpd
+        state: present
+      when: ansible_os_family == "RedHat"
+
+    # 3. Loome Debianis unikaalse index.html faili
+    - name: Loome Debiani veebilehe
+      ansible.builtin.copy:
+        dest: /var/www/html/index.html
+        owner: root
+        group: root
+        mode: '0644'
+        content: |
+          <!DOCTYPE html>
+          <html>
+          <head>
+            <title>Debian veebiserver</title>
+          </head>
+          <body>
+            <h1>Tere tulemast Debian veebiserverisse!</h1>
+            <p>Server: {{ ansible_hostname }}</p>
+            <p>IP-aadress: {{ ansible_default_ipv4.address }}</p>
+          </body>
+          </html>
+      when: ansible_os_family == "Debian"
+
+    # 4. Loome CentOS-is unikaalse index.html faili
+    - name: Loome CentOS-i veebilehe
+      ansible.builtin.copy:
+        dest: /var/www/html/index.html
+        owner: root
+        group: root
+        mode: '0644'
+        content: |
+          <!DOCTYPE html>
+          <html>
+          <head>
+            <title>CentOS veebiserver</title>
+          </head>
+          <body>
+            <h1>Tere tulemast CentOS veebiserverisse!</h1>
+            <p>Server: {{ ansible_hostname }}</p>
+            <p>IP-aadress: {{ ansible_default_ipv4.address }}</p>
+          </body>
+          </html>
+      when: ansible_os_family == "RedHat"
+
+    # 5. Käivitame Apache Debiani kliendis
+    - name: Käivitame Apache Debianis
+      ansible.builtin.service:
+        name: apache2
+        state: restarted
+        enabled: true
+      when: ansible_os_family == "Debian"
+
+    # 6. Käivitame Apache CentOS-i kliendis
+    - name: Käivitame Apache CentOS-is
+      ansible.builtin.service:
+        name: httpd
+        state: restarted
+        enabled: true
+      when: ansible_os_family == "RedHat"
